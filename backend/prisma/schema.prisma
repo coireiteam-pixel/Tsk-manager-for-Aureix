@@ -1,0 +1,112 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum Role {
+  ADMIN
+  EMPLOYEE
+}
+
+enum Priority {
+  HIGH
+  MEDIUM
+  LOW
+}
+
+enum Status {
+  NOT_STARTED
+  IN_PROGRESS
+  COMPLETED
+  BLOCKED
+}
+
+model User {
+  id            String   @id @default(uuid())
+  name          String
+  email         String   @unique
+  passwordHash  String?
+  oauthSub      String?  @unique
+  authProvider  String   @default("password")
+  role          Role     @default(EMPLOYEE)
+  designation   String?
+  department    String?
+  profilePhoto  String?
+  isActive      Boolean  @default(true)
+  groups        GroupMember[]
+  tasksAssigned TaskAssignee[]
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  @@map("users")
+}
+
+model Group {
+  id          String   @id @default(uuid())
+  name        String
+  description String?
+  color       String?
+  leadId      String?
+  members     GroupMember[]
+  tasks       Task[]
+  createdAt   DateTime @default(now())
+
+  @@map("groups")
+}
+
+model GroupMember {
+  id      String @id @default(uuid())
+  userId  String
+  groupId String
+  user    User  @relation(fields: [userId], references: [id], onDelete: Cascade)
+  group   Group @relation(fields: [groupId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, groupId])
+  @@map("group_members")
+}
+
+model Task {
+  id                   String   @id @default(uuid())
+  title                String
+  description          String?
+  priority             Priority @default(MEDIUM)
+  status               Status   @default(NOT_STARTED)
+  completionPercentage Int      @default(0)
+  dueDate              DateTime?
+  completedAt          DateTime?
+  groupId              String?
+  group                Group?   @relation(fields: [groupId], references: [id], onDelete: SetNull)
+  assignees            TaskAssignee[]
+  createdBy            String
+  createdAt            DateTime @default(now())
+  updatedAt            DateTime @updatedAt
+
+  @@map("tasks")
+}
+
+model TaskAssignee {
+  id     String @id @default(uuid())
+  taskId String
+  userId String
+  task   Task @relation(fields: [taskId], references: [id], onDelete: Cascade)
+  user   User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([taskId, userId])
+  @@map("task_assignees")
+}
+
+model AuditLog {
+  id        String   @id @default(uuid())
+  actorId   String
+  action    String
+  entityType String
+  entityId   String
+  details    Json?
+  createdAt  DateTime @default(now())
+
+  @@map("audit_logs")
+}

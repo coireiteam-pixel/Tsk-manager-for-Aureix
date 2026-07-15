@@ -1,0 +1,58 @@
+version: '3.8'
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: taskie-postgres
+    environment:
+      POSTGRES_USER: taskie
+      POSTGRES_PASSWORD: taskie123
+      POSTGRES_DB: taskie
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U taskie"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+  backend:
+    build: ./backend
+    container_name: taskie-backend
+    environment:
+      DATABASE_URL: postgresql://taskie:taskie123@postgres:5432/taskie
+      JWT_SECRET: your-super-secret-jwt-key-change-in-production
+      AUTH0_DOMAIN: your-tenant.auth0.com
+      AUTH0_AUDIENCE: your-api-identifier
+      NODE_ENV: development
+      PORT: 5000
+    ports:
+      - "5000:5000"
+    depends_on:
+      postgres:
+        condition: service_healthy
+    volumes:
+      - ./backend:/app
+      - /app/node_modules
+    command: npm run dev
+
+  frontend:
+    build: ./frontend
+    container_name: taskie-frontend
+    environment:
+      VITE_API_URL: http://localhost:5000
+      VITE_AUTH0_DOMAIN: your-tenant.auth0.com
+      VITE_AUTH0_CLIENT_ID: your-auth0-client-id
+    ports:
+      - "5173:5173"
+    volumes:
+      - ./frontend:/app
+      - /app/node_modules
+    command: npm run dev
+    depends_on:
+      - backend
+
+volumes:
+  postgres_data:
