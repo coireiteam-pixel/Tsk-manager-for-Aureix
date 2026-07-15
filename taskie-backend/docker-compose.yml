@@ -1,0 +1,14 @@
+services:
+  postgres:
+    image: postgres:16
+    environment:
+      POSTGRES_DB: taskie
+      POSTGRES_USER: taskie
+      POSTGRES_PASSWORD: taskie123
+    ports:
+      - "5433:5432"
+    volumes:
+      - taskie_pg_data:/var/lib/postgresql/data
+
+volumes:
+  taskie_pg_data:
